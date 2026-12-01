@@ -3,14 +3,14 @@
  * Source: public/assets/overlay/chat-frame.png (1024x1536, alpha mode)
  */
 :root {
-  --frame-inner-left: 12.60;
-  --frame-inner-right: 12.50;
-  --frame-inner-top: 10.94;
-  --frame-inner-bottom: 10.16;
-  --frame-safe-left: 14.06;
-  --frame-safe-right: 13.96;
-  --frame-safe-top: 18.36;
-  --frame-safe-bottom: 16.21;
+  --frame-inner-left: 13.48;
+  --frame-inner-right: 13.38;
+  --frame-inner-top: 11.20;
+  --frame-inner-bottom: 8.66;
+  --frame-safe-left: 14.94;
+  --frame-safe-right: 14.84;
+  --frame-safe-top: 17.64;
+  --frame-safe-bottom: 14.26;
   /* frame aspect ratio (width / height) for cqw conversions */
   --frame-ar: 0.666667;
 }

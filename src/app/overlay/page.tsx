@@ -12,6 +12,7 @@ const DEFAULT_MAX = 50;
 const MAX_SEEN_IDS = 2000;
 
 const FRAME_SRC = "/assets/overlay/chat-frame.png";
+let nextSuperchatEntryAt = 0;
 
 let warnedMissingFrame = false;
 
@@ -40,26 +41,112 @@ function MessageRow({ message }: { message: ChatMessage }) {
     : userColorVar(message.author.authorId ?? message.author.name);
   const kind = message.kind ?? (message.type === "member" ? "membership" : message.type);
   const badges = [message.author.isOwner && "owner", message.author.isMod && "mod", message.author.isMember && "member"].filter(Boolean).slice(0, 2);
-  const badgeIcon = (role: unknown) => role === "mod" ? <img key="mod" src="/assets/overlay/mod-badge.png" width="24" height="24" decoding="async" alt="Moderator" /> : role === "member" ? <img key="member" src="/assets/overlay/member-badge.png" width="24" height="24" decoding="async" alt="Member" onError={(e) => { e.currentTarget.style.display = "none"; e.currentTarget.parentElement?.querySelector(".member-fallback")?.classList.add("show"); }} /> : <svg key="owner" className="owner-badge" width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="Owner"><path fill="#e8bd57" stroke="#fff0aa" strokeWidth=".8" d="M3 18h18l-1.5 3h-15zM4 15 2 6l5 4 5-7 5 7 5-4-2 9z"/><circle cx="12" cy="13" r="2" fill="#a76cff"/></svg>;
+  const badgeIcon = (role: unknown) => {
+    if (role === "mod") {
+      return (
+        <>
+          <img
+            src="/imgs/mod.png"
+            width="24"
+            height="24"
+            decoding="async"
+            alt="Moderator"
+            onError={(e) => {
+              e.currentTarget.style.display = "none";
+              e.currentTarget.parentElement
+                ?.querySelector(".mod-fallback")
+                ?.classList.add("show");
+            }}
+          />
+          <svg
+            className="mod-fallback"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            role="img"
+            aria-label="Moderator"
+          >
+            <path
+              fill="#aeb6c4"
+              stroke="#f0f4fa"
+              d="M12 1 22 5v7c0 5-4 9-10 11C6 21 2 17 2 12V5z"
+            />
+            <path
+              fill="none"
+              stroke="#313744"
+              strokeWidth="2"
+              strokeLinecap="round"
+              d="m8 15 6-6m-1-2 2-2 3 3-2 2m-9 7-2 1 1-2"
+            />
+          </svg>
+        </>
+      );
+    }
+
+    if (role === "member") {
+      return (
+        <img
+          src="/imgs/member.png"
+          width="24"
+          height="24"
+          decoding="async"
+          alt="Member"
+          onError={(e) => {
+            e.currentTarget.style.display = "none";
+            e.currentTarget.parentElement
+              ?.querySelector(".member-fallback")
+              ?.classList.add("show");
+          }}
+        />
+      );
+    }
+
+    return (
+      <svg
+        className="owner-badge"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        role="img"
+        aria-label="Owner"
+      >
+        <path
+          fill="#e8bd57"
+          stroke="#fff0aa"
+          strokeWidth=".8"
+          d="M3 18h18l-1.5 3h-15zM4 15 2 6l5 4 5-7 5 7 5-4-2 9z"
+        />
+        <circle cx="12" cy="13" r="2" fill="#a76cff" />
+      </svg>
+    );
+  };
   const roleBadges = <span className="msg-badges">{badges.map((b) => <span className={`badge badge-${b}`} key={String(b)}>{badgeIcon(b)}{b === "member" && <svg className="member-fallback" width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="Member"><path fill="#087a54" stroke="#9bf1c2" d="M12 1 21 5v7c0 5-4 8-9 11-5-3-9-6-9-11V5z"/><path fill="#c9ffe0" d="m12 5 1.5 4 4 .2-3.1 2.5 1.1 4-3.5-2.2-3.5 2.2 1.1-4-3.1-2.5 4-.2z"/></svg>}</span>)}</span>;
   if (kind === "superchat" && message.superchat) return <SuperChatCard message={message as ChatMessage & { superchat: NonNullable<ChatMessage["superchat"]> }} badges={roleBadges} />;
   if (["membership", "milestone", "gift"].includes(kind)) return <div className="event-banner msg"><span>✦</span><b>{message.author.name} {message.text || (kind === "gift" ? "sent a membership gift" : "became a member")}</b><span>✦</span></div>;
   if (kind === "sticker") return <div className="msg msg-sticker">{roleBadges}<b className="msg-name" style={{ color: nameColor }}>{message.author.name}</b>{message.stickerUrl ? <img src={message.stickerUrl} alt="Super sticker" /> : <span className="msg-text">{message.text}</span>}</div>;
-  return <div className={`msg msg-${kind}`} style={{ "--row-delay": "0ms" } as React.CSSProperties}>
+  return <div className={`msg msg-${kind}`} style={{ "--row-delay": "0ms" } as React.CSSProperties} onAnimationEnd={(e) => { if (e.animationName === "msg-in") e.currentTarget.classList.add("animation-done"); }}>
     {roleBadges}<span className="msg-name" style={{ color: nameColor }}>{message.author.name}:</span>{" "}
     <span className="msg-text">{renderText(message.text)}</span>
   </div>;
 }
 
 function SuperChatCard({ message, badges }: { message: ChatMessage & { superchat: NonNullable<ChatMessage["superchat"]> }; badges: React.ReactNode }) {
+  const [entryDelay] = useState(() => {
+    const now = Date.now();
+    const startsAt = Math.max(now, nextSuperchatEntryAt);
+    nextSuperchatEntryAt = startsAt + 400;
+    return startsAt - now;
+  });
   const duration = SUPERCHAT_DURATIONS[message.superchat?.tier ?? message.tier ?? 1] ?? 15000;
   const color = message.superchat?.color ?? SUPERCHAT_TIER_COLORS[message.tier ?? 1] ?? "#a76cff";
   const [compact, setCompact] = useState(false);
   const [expiring, setExpiring] = useState(false);
-  useEffect(() => { const t = window.setTimeout(() => { setExpiring(true); const done = window.setTimeout(() => setCompact(true), 340); return () => window.clearTimeout(done); }, duration); return () => window.clearTimeout(t); }, [duration]);
+  const [showSparkles, setShowSparkles] = useState(true);
+  useEffect(() => { const t = window.setTimeout(() => setShowSparkles(false), entryDelay + 1200); return () => window.clearTimeout(t); }, [entryDelay]);
+  useEffect(() => { const t = window.setTimeout(() => { setExpiring(true); window.setTimeout(() => setCompact(true), 340); }, duration + entryDelay); return () => window.clearTimeout(t); }, [duration, entryDelay]);
   if (compact && SUPERCHAT_AFTER_EXPIRE === "remove") return null;
-  return <div className={`superchat-card ${expiring && !compact ? "is-expired" : ""} ${compact ? "is-compact" : ""}`} style={{ "--tier-color": color, "--sc-duration": `${duration}ms` } as React.CSSProperties}>
-    <div className="sc-medallion"><span className="sc-gem"/><i className="sparkles">✦　·　✧　·　✦　·　✧　·　✦　·　✧　·　✦　·　✧　·　✦　·　✧　·　✦　·</i></div>
+  return <div className={`superchat-card ${expiring && !compact ? "is-expired" : ""} ${compact ? "is-compact" : ""}`} style={{ "--tier-color": color, "--sc-duration": `${duration}ms`, "--entry-delay": `${entryDelay}ms` } as React.CSSProperties} onAnimationEnd={(e) => { if (e.animationName === "sc-entry") e.currentTarget.classList.add("animation-done"); }}>
+    <div className="sc-medallion"><span className="sc-gem"/>{showSparkles && <i className="sparkles">{Array.from({length:12},(_,i)=><b key={i} style={{"--spark-x":`${Math.cos(i*Math.PI/6)*26}px`,"--spark-y":`${Math.sin(i*Math.PI/6)*26}px`} as React.CSSProperties}>✦</b>)}</i>}</div>
     <div className="sc-content"><div className="sc-head">{badges}<strong>{message.author.name}</strong><b className="sc-amount">{message.superchat.amountDisplay || message.amount}</b></div><div className="sc-message">{compact ? "Super Chat" : message.text}</div>{!compact && <div className="sc-progress"/>}</div>
   </div>;
 }
@@ -104,6 +191,7 @@ function OverlayChat() {
   );
   const [frameMissing, setFrameMissing] = useState(false);
   const seenIds = useRef<Set<string>>(new Set());
+  const protectedSuperchats = useRef<Map<string, number>>(new Map());
 
   useEffect(() => {
     if (!preview) return;
@@ -142,11 +230,13 @@ function OverlayChat() {
 
       if (chatEvent.kind === "clear") {
         seenIds.current.clear();
+        protectedSuperchats.current.clear();
         setMessages([]);
         return;
       }
       if (chatEvent.kind === "delete") {
         seenIds.current.delete(chatEvent.id);
+        protectedSuperchats.current.delete(chatEvent.id);
         setMessages((prev) => prev.filter((m) => m.id !== chatEvent.id));
         return;
       }
@@ -154,11 +244,17 @@ function OverlayChat() {
       const message = chatEvent.message;
       if (preview) return;
       if (seenIds.current.has(message.id)) return;
+      if ((message.kind ?? message.type) === "superchat") {
+        const tier = message.superchat?.tier ?? message.tier ?? 1;
+        protectedSuperchats.current.set(message.id, Date.now() + (SUPERCHAT_DURATIONS[tier] ?? 15000));
+      }
       if (seenIds.current.size > MAX_SEEN_IDS) seenIds.current.clear();
       seenIds.current.add(message.id);
       setMessages((prev) => {
         const next = [...prev, message];
-        const active = next.filter((m) => (m.kind ?? m.type) === "superchat" && Date.now() - m.timestamp < (SUPERCHAT_DURATIONS[m.superchat?.tier ?? m.tier ?? 1] ?? 15000));
+        const now = Date.now();
+        for (const [id, expires] of protectedSuperchats.current) if (expires <= now) protectedSuperchats.current.delete(id);
+        const active = next.filter((m) => (protectedSuperchats.current.get(m.id) ?? 0) > now);
         const regular = next.filter((m) => !active.includes(m)).slice(-max);
         return [...regular, ...active].sort((a,b) => a.timestamp - b.timestamp);
       });
@@ -169,6 +265,9 @@ function OverlayChat() {
 
   return (
     <div className="overlay-root">
+      <link rel="preload" as="image" href="/imgs/mod.png" />
+      <link rel="preload" as="image" href="/imgs/member.png" />
+      <link rel="preload" as="image" href="/imgs/member.png" />
       <div
         className="frame-wrap"
         style={{ "--overlay-scale": scale } as React.CSSProperties}

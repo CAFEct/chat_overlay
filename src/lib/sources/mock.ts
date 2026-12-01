@@ -144,28 +144,47 @@ export function createMockSource(): ChatSource {
     const id = randomUUID();
 
     if (roll < 0.04) {
+      const tier = pick([1, 3, 5, 7, 9]);
+      const amount = `R$ ${randomInt(2, 60)},${String(randomInt(0, 99)).padStart(2, "0")}`;
       ingestMessage({
         id,
         type: "superchat",
+        kind: "superchat",
         author: toAuthor(author),
-        text: pick(TEXTS),
-        amount: `R$ ${randomInt(2, 60)},${String(randomInt(0, 99)).padStart(2, "0")}`,
+        text: Math.random() < 0.12 ? LONG_TEXT : pick(TEXTS),
+        amount,
+        tier,
+        superchat: { amountDisplay: amount, amountMicros: 0, currency: "BRL", tier, color: ({1:"#397bff",3:"#18c998",5:"#ffad32",7:"#ef3948",9:"#bf1939"} as Record<number,string>)[tier] },
         timestamp: Date.now(),
       });
       remember(id);
-    } else if (roll < 0.07) {
+    } else if (roll < 0.065) {
       ingestMessage({
         id,
-        type: "member",
+        type: "membership",
+        kind: "membership",
         author: { ...toAuthor(author), isMember: true },
         text: "entrou como membro do canal!",
         timestamp: Date.now(),
       });
       remember(id);
-    } else if (roll < 0.09) {
+    } else if (roll < 0.075) {
+      const eventKind = pick(["sticker", "gift", "milestone"] as const);
+      ingestMessage({
+        id,
+        type: eventKind,
+        kind: eventKind,
+        author: toAuthor(author),
+        text: eventKind === "sticker" ? "✨ Super sticker ✨" : eventKind === "gift" ? "gifted 5 memberships" : "celebrated a 12 month milestone",
+        stickerUrl: eventKind === "sticker" ? "/imgs/member.png" : undefined,
+        timestamp: Date.now(),
+      });
+      remember(id);
+    } else if (roll < 0.095) {
       ingestMessage({
         id,
         type: "system",
+        kind: "system",
         author: { name: "Sistema", isMod: false, isMember: false, isOwner: false },
         text: pick([
           "A live vai comecar em breve...",

@@ -95,9 +95,12 @@ while (queue.length) {
   }
 }
 
-// Lowest header-plate point across the opening width.
+// Lowest header-plate point across the opening width. Scan only the central
+// columns: 1px flood-fill cracks at the extreme edges can report spurious
+// deep "tops" (e.g. y=818) that are not the header plate.
+const edgeMargin = Math.round((maxX - minX) * 0.05);
 let dipTop = minY;
-for (let x = minX; x <= maxX; x++) {
+for (let x = minX + edgeMargin; x <= maxX - edgeMargin; x++) {
   if (topAt[x] !== -1 && topAt[x] > dipTop) dipTop = topAt[x];
 }
 

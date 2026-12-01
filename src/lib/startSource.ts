@@ -16,7 +16,10 @@ export function startSource(): ChatSource {
       g.__chatOverlaySource = createMockSource();
       break;
     case "youtube":
-      throw new Error("CHAT_SOURCE=youtube is not implemented yet");
+      // YouTube chat is driven by lib/chatPoller.ts (started from
+      // instrumentation.ts), not by a ChatSource. No-op here.
+      g.__chatOverlaySource = { start() {}, stop() {} };
+      break;
     default:
       throw new Error(`Unknown CHAT_SOURCE: ${kind}`);
   }

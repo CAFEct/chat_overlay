@@ -1,5 +1,6 @@
 import { getBuffer, subscribe } from "@/lib/chatBus";
-import type { ChatEvent } from "@/lib/types";
+import { getRecentMessages } from "@/lib/liveCache";
+import type { ChatEvent, ChatMessage } from "@/lib/types";
 
 export async function GET(req: Request) {
   const encoder = new TextEncoder();
@@ -17,7 +18,7 @@ export async function GET(req: Request) {
   };
 
   const stream = new ReadableStream<Uint8Array>({
-    start(controller) {
+    async start(controller) {
       const send = (event: ChatEvent) => {
         if (closed) return;
         try {
@@ -30,7 +31,20 @@ export async function GET(req: Request) {
       };
 
       // Replay buffered messages first so late joiners see recent chat.
-      for (const message of getBuffer()) {
+      // In youtube mode, also merge the Firestore rolling buffer so a
+      // reconnect landing on a different instance still gets history.
+      let replay = getBuffer();
+      if ((process.env.CHAT_SOURCE ?? "mock") === "youtube") {
+        try {
+          const recent = await getRecentMessages();
+          const byId = new Map<string, ChatMessage>();
+          for (const m of [...recent, ...replay]) byId.set(m.id, m);
+          replay = [...byId.values()].sort((a, b) => a.timestamp - b.timestamp);
+        } catch {
+          // Firestore unavailable — fall back to the in-memory buffer.
+        }
+      }
+      for (const message of replay) {
         send({ kind: "message", message });
       }
 

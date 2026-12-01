@@ -70,6 +70,7 @@ body:has(.overlay-root) {
   width: min(100vw, 66.667vh);
   aspect-ratio: 2 / 3;
   container-type: inline-size;
+  transform-origin: center;
 }
 
 /* ---------- Layer 1: dark backdrop ---------- */

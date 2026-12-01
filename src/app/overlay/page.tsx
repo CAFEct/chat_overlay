@@ -47,10 +47,33 @@ function MessageRow({ message }: { message: ChatMessage }) {
   );
 }
 
+interface OverlayConfig {
+  theme?: string;
+  scale?: number;
+  maxMessages?: number | null;
+}
+
 function OverlayChat() {
   const params = useSearchParams();
-  const max = clampInt(params.get("max"), DEFAULT_MAX, 1, 500);
+  const [config, setConfig] = useState<OverlayConfig | null>(null);
   const debug = params.get("debug") === "1";
+
+  useEffect(() => {
+    fetch("/api/config")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: OverlayConfig | null) => d && setConfig(d))
+      .catch(() => {});
+  }, []);
+
+  const maxParam = params.get("max");
+  const max = clampInt(
+    maxParam ?? (config?.maxMessages ? String(config.maxMessages) : null),
+    DEFAULT_MAX,
+    1,
+    500,
+  );
+  const scale =
+    config?.scale && config.scale > 0 && config.scale <= 3 ? config.scale : 1;
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [status, setStatus] = useState<"connecting" | "connected" | "reconnecting">(
@@ -96,7 +119,7 @@ function OverlayChat() {
 
   return (
     <div className="overlay-root">
-      <div className="frame-wrap">
+      <div className="frame-wrap" style={{ transform: `scale(${scale})` }}>
         <div className="backdrop" />
         <div className="chat-window">
           <div className="chat-messages">

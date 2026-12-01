@@ -18,7 +18,9 @@ function adminApp() {
       projectId:
         process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ??
         process.env.GOOGLE_CLOUD_PROJECT ??
-        process.env.GCLOUD_PROJECT,
+        process.env.GCLOUD_PROJECT ??
+        // Emulator-friendly fallback; real Firestore still needs credentials.
+        "demo-chat-overlay",
     });
   }
   return g.__firebaseAdminApp;

@@ -11,6 +11,9 @@ export interface ChatMessage {
   };
   text: string;
   amount?: string;
+  amountValue?: number;
+  currency?: string;
+  tier?: number;
   timestamp: number;
 }
 

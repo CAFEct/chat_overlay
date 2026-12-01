@@ -1,0 +1,196 @@
+/* ============================================================
+   Chat Overlay — frame layout (Step 1)
+   All sizes use cqw units relative to .frame-wrap
+   (container-type: inline-size), so everything scales with
+   the OBS browser source size. Recommended source: 800x1200.
+   ============================================================ */
+
+:root {
+  --font-family: "Segoe UI", "Inter", "Roboto", Arial, sans-serif;
+
+  /* Frame image measurements (1024x1536), converted to cqw/% of wrap */
+  --frame-backdrop-left: 12cqw;
+  --frame-backdrop-top: 10.6cqw;
+  --frame-backdrop-width: 75.9cqw;
+  --frame-backdrop-height: 79.6cqw;
+
+  --frame-window-left: 15.6cqw;
+  --frame-window-top: 19.2cqw;
+  --frame-window-width: 68.8cqw;
+  --frame-window-height: 66.4cqw;
+
+  /* Message rows */
+  --msg-bg: rgba(20, 17, 27, 0.8);
+  --msg-bg-alt: rgba(27, 23, 36, 0.8);
+  --msg-separator: rgba(255, 255, 255, 0.05);
+  --msg-padding: 0.9cqw 1.6cqw;
+  --msg-font-size: 2.6cqw;
+  --msg-line-height: 1.3;
+  --msg-text-color: #edeaf5;
+  --msg-name-color: #a9b0c0;
+  --msg-muted: #9a94ad;
+
+  /* Username palette: 9 distinct, readable colors on dark rows */
+  --user-0: #ff6b6b;
+  --user-1: #ff9f43;
+  --user-2: #f9d342;
+  --user-3: #7bd958;
+  --user-4: #2ed8b6;
+  --user-5: #4db8ff;
+  --user-6: #8c8cff;
+  --user-7: #d68cff;
+  --user-8: #ff7ec8;
+  --user-owner: #f2c14e;
+
+  --frame-fallback-bg: linear-gradient(180deg, #181228, #0c0a14);
+  --frame-fallback-border: #d4af37;
+}
+
+/* globals.css paints body/html; make them transparent on the overlay route. */
+html:has(.overlay-root),
+body:has(.overlay-root) {
+  background: transparent !important;
+}
+
+.overlay-root {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  font-family: var(--font-family);
+  color: var(--msg-text-color);
+}
+
+/* ---------- Frame wrapper: 2:3, as large as fits ---------- */
+
+.frame-wrap {
+  position: relative;
+  width: min(100vw, 66.667vh);
+  aspect-ratio: 2 / 3;
+  container-type: inline-size;
+}
+
+/* ---------- Layer 1: dark backdrop ---------- */
+
+.backdrop {
+  position: absolute;
+  left: var(--frame-backdrop-left);
+  top: var(--frame-backdrop-top);
+  width: var(--frame-backdrop-width);
+  height: var(--frame-backdrop-height);
+  background: rgba(10, 8, 16, 0.78);
+  box-shadow: inset 0 0 6cqw rgba(0, 0, 0, 0.35);
+  border-radius: 1cqw;
+}
+
+/* ---------- Layer 2: chat window (safe message area) ---------- */
+
+.chat-window {
+  position: absolute;
+  left: var(--frame-window-left);
+  top: var(--frame-window-top);
+  width: var(--frame-window-width);
+  height: var(--frame-window-height);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  /* soft fade over the top 6% of the container */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, black 6%);
+  mask-image: linear-gradient(to bottom, transparent 0, black 6%);
+}
+
+.chat-messages {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+/* ---------- Message rows (interim styling; final style in step 2) ---------- */
+
+.msg {
+  width: 100%;
+  padding: var(--msg-padding);
+  font-size: var(--msg-font-size);
+  line-height: var(--msg-line-height);
+  background: var(--msg-bg);
+  border-bottom: 1px solid var(--msg-separator);
+  overflow-wrap: anywhere;
+  animation: msg-in 200ms ease-out both;
+}
+.msg:nth-child(even) {
+  background: var(--msg-bg-alt);
+}
+
+.msg-name {
+  font-weight: 700;
+  color: var(--msg-name-color);
+}
+.msg-text {
+  color: var(--msg-text-color);
+}
+.msg-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5cqw;
+  margin-right: 0.5cqw;
+  vertical-align: -0.15em;
+}
+.mention {
+  font-weight: 700;
+  color: #ffffff;
+}
+
+@keyframes msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ---------- Layer 3: frame image on top ---------- */
+
+.frame-img,
+.frame-fallback {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.frame-img {
+  object-fit: fill;
+  z-index: 3;
+}
+
+/* CSS fallback when /imgs/chat.png is missing: simple ornate panel */
+.frame-fallback {
+  z-index: 3;
+  background: var(--frame-fallback-bg);
+  border: 0.4cqw solid var(--frame-fallback-border);
+  border-radius: 2cqw;
+  box-shadow:
+    0 0 3cqw rgba(155, 107, 255, 0.3),
+    inset 0 0 4cqw rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- Debug badge ---------- */
+
+.debug-badge {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #7cfc90;
+  font: 12px/1.4 monospace;
+  pointer-events: none;
+  z-index: 9999;
+}

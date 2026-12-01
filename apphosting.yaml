@@ -1,0 +1,49 @@
+# Firebase App Hosting configuration.
+# Secrets are referenced by name and must be created in Google Cloud Secret
+# Manager (App Hosting backend -> Secrets). See README.md.
+
+runConfig:
+  cpu: 1
+  memoryMiB: 512
+  concurrency: 80
+  minInstances: 0
+  maxInstances: 3
+
+env:
+  # Public client config (safe to inline)
+  - variable: NEXT_PUBLIC_FIREBASE_API_KEY
+    value: YOUR_FIREBASE_API_KEY
+  - variable: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+    value: YOUR_PROJECT.firebaseapp.com
+  - variable: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+    value: YOUR_FIREBASE_PROJECT_ID
+  - variable: NEXT_PUBLIC_FIREBASE_APP_ID
+    value: YOUR_FIREBASE_APP_ID
+  - variable: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
+    value: ""
+
+  # Non-secret app config
+  - variable: ADMIN_EMAIL
+    value: ""
+  - variable: ADMIN_UID
+    value: ""
+  - variable: GOOGLE_CLIENT_ID
+    value: ""
+  - variable: GOOGLE_REDIRECT_URI
+    value: "https://YOUR_APP_HOSTING_DOMAIN/api/auth/google/callback"
+  - variable: YOUTUBE_CHANNEL_ID
+    value: ""
+  - variable: CHAT_SOURCE
+    value: "youtube"
+  - variable: MOCK
+    value: "false"
+
+  # Secrets (create in Secret Manager, grant to the App Hosting service account)
+  - variable: YOUTUBE_API_KEY
+    secret: YOUTUBE_API_KEY
+  - variable: GOOGLE_CLIENT_SECRET
+    secret: GOOGLE_CLIENT_SECRET
+  - variable: TOKEN_ENCRYPTION_KEY
+    secret: TOKEN_ENCRYPTION_KEY
+  - variable: OVERLAY_SECRET
+    secret: OVERLAY_SECRET

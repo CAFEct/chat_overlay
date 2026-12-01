@@ -1,0 +1,11 @@
+rules_version = '2';
+
+// All data is private. Only the server (firebase-admin SDK, which bypasses
+// rules) may read or write. Clients must NEVER touch Firestore directly.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

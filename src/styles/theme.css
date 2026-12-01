@@ -10,7 +10,7 @@
   --frame-safe-left: 14.06;
   --frame-safe-right: 13.96;
   --frame-safe-top: 18.36;
-  --frame-safe-bottom: 11.13;
+  --frame-safe-bottom: 16.21;
   /* frame aspect ratio (width / height) for cqw conversions */
   --frame-ar: 0.666667;
 }

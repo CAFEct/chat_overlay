@@ -1,4 +1,4 @@
-import { adminDb } from "./firebase-admin";
+import { adminDb, firebaseConfigured } from "./firebase-admin";
 import type { ChatMessage } from "./types";
 import { detectLive, getAccessToken, getChannelStats, type ChannelStats, type LiveInfo } from "./youtube";
 
@@ -51,6 +51,9 @@ async function writeDoc(path: string, data: Record<string, unknown>, merge = tru
 /* ------------------------------------------------------------------ */
 
 export async function getLiveStatus(): Promise<LiveStatus> {
+  if (!firebaseConfigured()) {
+    return { status: "offline", checkedAt: Date.now() };
+  }
   const doc = await readDoc<LiveStatus & { status?: string }>(LIVE_DOC);
   const now = Date.now();
 
@@ -96,6 +99,7 @@ export async function getLiveStatus(): Promise<LiveStatus> {
 /* ------------------------------------------------------------------ */
 
 export async function getChatCursor(): Promise<ChatCursor> {
+  if (!firebaseConfigured()) return {};
   const doc = await readDoc<ChatCursor>(CHAT_DOC);
   return doc ?? {};
 }
@@ -103,12 +107,13 @@ export async function getChatCursor(): Promise<ChatCursor> {
 let lastRecentWrite = 0;
 
 export async function saveChatCursor(cursor: ChatCursor): Promise<void> {
+  if (!firebaseConfigured()) return;
   await writeDoc(CHAT_DOC, cursor as unknown as Record<string, unknown>);
 }
 
 /** Throttled append of the last ~50 messages for cross-instance reconnects. */
 export async function appendRecentMessages(messages: ChatMessage[]): Promise<void> {
-  if (messages.length === 0) return;
+  if (messages.length === 0 || !firebaseConfigured()) return;
   const now = Date.now();
   if (now - lastRecentWrite < RECENT_WRITE_THROTTLE_MS) return;
   lastRecentWrite = now;
@@ -118,11 +123,13 @@ export async function appendRecentMessages(messages: ChatMessage[]): Promise<voi
 }
 
 export async function getRecentMessages(): Promise<ChatMessage[]> {
+  if (!firebaseConfigured()) return [];
   const doc = await readDoc<{ recent?: ChatMessage[] }>(CHAT_DOC);
   return doc?.recent ?? [];
 }
 
 export async function resetChatCursor(): Promise<void> {
+  if (!firebaseConfigured()) return;
   await adminDb().doc(CHAT_DOC).set(
     { nextPageToken: null, lastPollAt: null },
     { merge: true },
@@ -137,6 +144,7 @@ export async function getStatsCached(): Promise<{
   channel?: ChannelStats;
   checkedAt: number;
 }> {
+  if (!firebaseConfigured()) return { checkedAt: Date.now() };
   const doc = await readDoc<{ data?: { channel?: ChannelStats }; checkedAt: number }>(STATS_DOC);
   const now = Date.now();
   if (doc?.checkedAt && now - doc.checkedAt < STATS_TTL_MS && doc.data) {

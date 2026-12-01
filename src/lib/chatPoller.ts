@@ -23,15 +23,20 @@ const TICK_MS = 4_000;
 function toChatMessage(item: YtChatItem): ChatMessage {
   return {
     id: item.id,
-    type: item.kind,
+    type: item.kind ?? "text",
+    kind: item.kind ?? "text",
     author: {
       name: item.author.name,
       authorId: item.author.authorId,
       isMod: item.author.isMod,
       isMember: item.author.isMember,
       isOwner: item.author.isOwner,
+      isVerified: item.author.isVerified,
     },
     text: item.text,
+    emojis: item.emojis,
+    stickerUrl: item.stickerUrl,
+    superchat: item.superchat,
     amount: item.amount,
     amountValue: item.amountValue,
     currency: item.currency,

@@ -36,7 +36,7 @@ export function ingestMessage(raw: ChatMessage): boolean {
   if (!raw || typeof raw !== "object") return false;
 
   const text = sanitizeText(typeof raw.text === "string" ? raw.text : "");
-  if (!text) return false;
+  if (!text && !["gift", "membership", "milestone", "sticker"].includes(raw.kind ?? raw.type)) return false;
   if (HIDE_COMMANDS && text.startsWith("!")) return false;
 
   const id =

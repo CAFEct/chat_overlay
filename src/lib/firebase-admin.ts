@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
@@ -26,11 +29,37 @@ function adminApp() {
   return g.__firebaseAdminApp;
 }
 
+/**
+ * True when the Admin SDK can actually reach a backend:
+ * emulators (MOCK), explicit credentials, gcloud ADC file, or a
+ * Cloud Run / App Hosting environment (metadata server credentials).
+ */
+export function firebaseConfigured(): boolean {
+  if (MOCK) return true;
+  if (process.env.GOOGLE_APPLICATION_CREDENTIALS) return true;
+  if (process.env.K_SERVICE || process.env.FIREBASE_CONFIG) return true;
+  try {
+    return existsSync(
+      join(homedir(), ".config/gcloud/application_default_credentials.json"),
+    );
+  } catch {
+    return false;
+  }
+}
+
+function requireConfigured() {
+  if (!firebaseConfigured()) {
+    throw new Error("Firebase credentials not configured");
+  }
+}
+
 export function adminDb() {
+  requireConfigured();
   return getFirestore(adminApp());
 }
 
 export function adminAuth() {
+  requireConfigured();
   return getAuth(adminApp());
 }
 

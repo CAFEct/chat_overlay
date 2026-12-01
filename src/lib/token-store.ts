@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
-import { adminDb } from "./firebase-admin";
+import { adminDb, firebaseConfigured } from "./firebase-admin";
 
 /**
  * Google OAuth token store backed by Firestore.
@@ -59,6 +59,7 @@ function decrypt(payload: string): string {
 }
 
 export async function getTokens(): Promise<StoredTokens | null> {
+  if (!firebaseConfigured()) return null;
   const snap = await adminDb().doc(DOC_PATH).get();
   if (!snap.exists) return null;
   const doc = snap.data() as StoredDoc | undefined;
@@ -71,6 +72,9 @@ export async function getTokens(): Promise<StoredTokens | null> {
 }
 
 export async function setTokens(tokens: StoredTokens): Promise<void> {
+  if (!firebaseConfigured()) {
+    throw new Error("Firebase credentials not configured");
+  }
   const payload = encrypt(JSON.stringify(tokens));
   await adminDb()
     .doc(DOC_PATH)
@@ -78,5 +82,6 @@ export async function setTokens(tokens: StoredTokens): Promise<void> {
 }
 
 export async function clearTokens(): Promise<void> {
+  if (!firebaseConfigured()) return;
   await adminDb().doc(DOC_PATH).delete();
 }

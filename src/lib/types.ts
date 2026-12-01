@@ -1,6 +1,8 @@
+export type ChatKind = "text" | "superchat" | "sticker" | "membership" | "milestone" | "gift" | "system";
 export interface ChatMessage {
   id: string;
-  type: "text" | "superchat" | "member" | "system";
+  type: ChatKind | "member";
+  kind?: ChatKind;
   author: {
     name: string;
     authorId?: string;
@@ -8,8 +10,13 @@ export interface ChatMessage {
     isMod: boolean;
     isMember: boolean;
     isOwner: boolean;
+    isVerified?: boolean;
+    color?: string;
   };
   text: string;
+  emojis?: string[];
+  stickerUrl?: string;
+  superchat?: { amountDisplay: string; amountMicros: number; currency: string; tier: number; color: string };
   amount?: string;
   amountValue?: number;
   currency?: string;

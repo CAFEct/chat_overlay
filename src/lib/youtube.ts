@@ -1,4 +1,6 @@
 import { getTokens, setTokens } from "./token-store";
+import { parseYouTubeChatItem } from "./chat-parser";
+import type { ChatMessage } from "./types";
 
 /**
  * YouTube Data API v3 helpers.
@@ -182,16 +184,7 @@ export interface YtChatAuthor {
   isVerified?: boolean;
 }
 
-export interface YtChatItem {
-  id: string;
-  kind: "text" | "superchat" | "member" | "system";
-  author: YtChatAuthor;
-  text: string;
-  amount?: string;
-  amountValue?: number;
-  currency?: string;
-  timestamp: number;
-}
+export type YtChatItem = ChatMessage;
 
 interface LiveChatMessageResource {
   id: string;
@@ -217,72 +210,9 @@ interface LiveChatMessageResource {
     isChatOwner?: boolean;
     isChatModerator?: boolean;
     isChatSponsorMember?: boolean;
+    isChatSponsor?: boolean;
+    isVerified?: boolean;
   };
-}
-
-function displayText(raw: unknown): string {
-  if (typeof raw === "string") return raw;
-  if (raw && typeof raw === "object" && "runs" in (raw as object)) {
-    const runs = (raw as { runs?: { text?: string }[] }).runs;
-    if (Array.isArray(runs)) {
-      return runs.map((r) => r.text ?? "").join("");
-    }
-  }
-  return "";
-}
-
-function mapChatItem(m: LiveChatMessageResource): YtChatItem | null {
-  const snip = m.snippet;
-  if (!snip || snip.type === "chatEndedEvent" || snip.type === "liveChatEndedEvent") {
-    return null;
-  }
-  const text = displayText(snip.displayMessage).trim();
-  const author: YtChatAuthor = {
-    name: snip.authorChannelId?.value
-      ? (m.authorDetails?.displayName ?? "unknown")
-      : (m.authorDetails?.displayName ?? "System"),
-    authorId: m.authorDetails?.channelId ?? snip.authorChannelId?.value,
-    isMod: Boolean(m.authorDetails?.isChatModerator),
-    isMember: Boolean(m.authorDetails?.isChatSponsorMember),
-    isOwner: Boolean(m.authorDetails?.isChatOwner),
-  };
-
-  const base = {
-    id: m.id,
-    author,
-    text,
-    timestamp: snip.publishedAt ? Date.parse(snip.publishedAt) : Date.now(),
-  };
-
-  if (snip.type === "superChatEvent" && snip.superChatDetails) {
-    const micros = Number(snip.superChatDetails.amountMicros ?? 0);
-    const currency = snip.superChatDetails.currency ?? "";
-    return {
-      ...base,
-      kind: "superchat",
-      amount: snip.superChatDetails.amountDisplayString,
-      amountValue: micros / 1_000_000,
-      currency,
-      text: text || "Super Chat!",
-    };
-  }
-  if (
-    snip.type === "newSponsorEvent" ||
-    snip.membershipGiftingDetails ||
-    snip.newSponsorDetails
-  ) {
-    return {
-      ...base,
-      kind: "member",
-      author: { ...author, isMember: true },
-      text: text || `${author.name} became a member!`,
-    };
-  }
-  if (snip.type === "textMessageEvent" || snip.type === undefined) {
-    if (!text) return null;
-    return { ...base, kind: "text" };
-  }
-  return null;
 }
 
 export interface ChatPollResult {
@@ -309,7 +239,7 @@ export async function pollLiveChat(
   }>("liveChat/messages", params, accessToken);
 
   const items = (data.items ?? [])
-    .map(mapChatItem)
+    .map((item) => parseYouTubeChatItem(item))
     .filter((i): i is YtChatItem => i !== null);
 
   return {

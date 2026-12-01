@@ -7,9 +7,9 @@
  * Default: public/assets/overlay/chat-frame.png
  *
  * Method: alpha-channel flood fill from the image center over transparent
- * pixels -> inner bounding box. SAFE box = inner box inset by ~1.5% of frame
- * width; the top edge uses the LOWEST per-column entry point (the header
- * plate dips in the center), so text never slides behind it.
+ * pixels -> inner bounding box. SAFE box is inset by ~1.5% of frame width;
+ * top and bottom edges respect the most restrictive point across the safe
+ * width, so text never slides behind the frame ornaments.
  * Fallback: if the PNG has no real transparency, the hole is detected by
  * color similarity to the center pixel instead.
  */
@@ -72,6 +72,7 @@ const queue = [cy * W + cx];
 visited[cy * W + cx] = 1;
 let minX = cx, maxX = cx, minY = cy, maxY = cy;
 const topAt = new Int32Array(W).fill(-1);
+const bottomAt = new Int32Array(W).fill(-1);
 
 while (queue.length) {
   const p = queue.pop();
@@ -82,6 +83,7 @@ while (queue.length) {
   if (y < minY) minY = y;
   if (y > maxY) maxY = y;
   if (topAt[x] === -1 || y < topAt[x]) topAt[x] = y;
+  if (y > bottomAt[x]) bottomAt[x] = y;
   for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     const nx = x + dx, ny = y + dy;
     if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
@@ -101,11 +103,21 @@ for (let x = minX; x <= maxX; x++) {
 
 const inset = Math.round(W * INSET_RATIO);
 const inner = { left: minX, right: maxX, top: minY, bottom: maxY };
+const safeLeft = inner.left + inset;
+const safeRight = inner.right - inset;
+let safeBottom = Infinity;
+for (let x = safeLeft; x <= safeRight; x++) {
+  if (bottomAt[x] === -1) {
+    console.error(`[measure-frame] No connected opening across safe width at x=${x}.`);
+    process.exit(1);
+  }
+  safeBottom = Math.min(safeBottom, bottomAt[x]);
+}
 const safe = {
-  left: inner.left + inset,
-  right: inner.right - inset,
+  left: safeLeft,
+  right: safeRight,
   top: dipTop + inset,
-  bottom: inner.bottom - inset,
+  bottom: safeBottom - inset,
 };
 
 // Unitless numbers = percent of the frame dimension (width for left/right,

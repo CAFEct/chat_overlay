@@ -112,14 +112,16 @@ body:has(.overlay-root) {
   justify-content: flex-end;
   overflow: hidden;
   /* soft fade over the top of the list */
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, black 8%);
-  mask-image: linear-gradient(to bottom, transparent 0, black 8%);
+  perspective: 900px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, black 8%, black 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, black 8%, black 100%);
 }
 
 .chat-messages {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
+  transform-style: preserve-3d;
 }
 
 /* ---------- Message rows ---------- */
@@ -132,7 +134,11 @@ body:has(.overlay-root) {
   background: var(--msg-bg);
   border-bottom: 1px solid var(--msg-separator);
   overflow-wrap: anywhere;
-  animation: msg-in 200ms ease-out both;
+  transform-style: preserve-3d;
+  transform-origin: bottom;
+  animation: msg-in 320ms cubic-bezier(.2,.8,.2,1) both;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
 }
 .msg:nth-child(even) {
   background: var(--msg-bg-alt);
@@ -148,9 +154,60 @@ body:has(.overlay-root) {
 .msg-badges {
   display: inline-flex;
   align-items: center;
-  gap: 0.5cqw;
-  margin-right: 0.5cqw;
-  vertical-align: -0.15em;
+  gap: 0.35em;
+  margin-right: 0.35em;
+  vertical-align: middle;
+  transform: translateZ(12px);
+}
+.badge { position: relative; display: inline-flex; width: 1.15em; height: 1.15em; align-items: center; justify-content: center; filter: drop-shadow(0 1px 2px rgba(0,0,0,.7)); animation: badge-pop 380ms cubic-bezier(.2,1.5,.4,1) both; }
+.badge img,.badge svg { display:block; width:100%; height:100%; object-fit:contain; image-rendering:auto; }
+.badge-mod::after { content:""; position:absolute; inset:-2px; pointer-events:none; background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.7) 48%,transparent 60%); transform:translateX(-150%); animation:badge-glint 650ms 140ms ease-out both; }
+.member-fallback { display:none!important; position:absolute!important; inset:0; }
+.member-fallback.show { display:block!important; }
+.owner-badge { transform:translateZ(12px); }
+.msg-name,.msg-text { transform:translateZ(6px); }
+.msg { display:block; }
+.msg-superchat { animation: none; }
+.superchat-card {
+  --tier-color:#a76cff;
+  position:relative; display:flex; align-items:stretch; width:100%; min-height:70px; margin:4px 0; overflow:hidden;
+  transform-style:preserve-3d; transform-origin:bottom; backface-visibility:hidden;
+  color:#f5f0e7; background:linear-gradient(110deg,#11121a,#292631 48%,#11121a);
+  border:1px solid rgba(224,190,105,.82); box-shadow:inset 0 1px 0 rgba(255,255,255,.38), inset 0 -2px 4px #08080c, 0 5px 16px rgba(0,0,0,.75),0 0 13px color-mix(in srgb,var(--tier-color) 30%,transparent);
+  animation:sc-entry 900ms cubic-bezier(.18,.9,.24,1.12) both, sc-idle 3.5s 900ms ease-in-out infinite;
+  will-change:transform,opacity;
+}
+.superchat-card::before { content:""; position:absolute; inset:0; pointer-events:none; opacity:0; background:linear-gradient(105deg,transparent 24%,rgba(255,245,202,.42) 45%,rgba(255,255,255,.08) 52%,transparent 68%); transform:translateX(-110%); animation:metal-shine 900ms 80ms ease-out both; }
+.superchat-card::after { content:""; position:absolute; inset:-15%; pointer-events:none; opacity:0; background:radial-gradient(ellipse,color-mix(in srgb,var(--tier-color) 38%,transparent),transparent 68%); animation:sc-glow 3.5s ease-in-out infinite; }
+.sc-medallion { width:62px; min-width:62px; position:relative; z-index:1; display:grid; place-items:center; align-self:stretch; background:radial-gradient(circle,#615044 0,#272229 52%,#13131a 72%); border-right:2px solid #a88039; transform:translateZ(24px); }
+.sc-medallion::before { content:""; position:absolute; width:42px; height:42px; border:2px solid #d6b35e; border-radius:50%; box-shadow:0 0 9px color-mix(in srgb,var(--tier-color) 75%,transparent),inset 0 0 5px #fff4c2; }
+.sc-medallion::after { content:""; position:absolute; width:55px; height:55px; border:2px solid var(--tier-color); border-radius:50%; animation:ring-expand 900ms 100ms ease-out both; }
+.sc-gem { width:21px; height:27px; z-index:2; background:linear-gradient(135deg,#fff 0%,var(--tier-color) 38%,#35205c 100%); clip-path:polygon(50% 0,100% 30%,82% 100%,18% 100%,0 30%); filter:drop-shadow(0 0 5px var(--tier-color)); transform:rotateY(-25deg); animation:gem-turn 850ms cubic-bezier(.2,.8,.2,1) both; }
+.sc-content { position:relative; z-index:1; flex:1; padding:8px 10px 12px; background:linear-gradient(180deg,rgba(255,255,255,.08),transparent 28%),linear-gradient(90deg,#292833,#17171f 65%,#292833); border-left:1px solid rgba(245,225,171,.45); }
+.sc-head { display:flex; align-items:center; gap:5px; font-size:1em; font-weight:700; text-shadow:0 1px 2px #000; transform:translateZ(6px); }
+.sc-head .msg-badges { margin:0; }
+.sc-amount { margin-left:auto; color:#f7d77e; background:linear-gradient(#fff3bd 0%,#e9c35e 42%,#9b6826 100%); color:transparent; background-clip:text; -webkit-background-clip:text; text-shadow:0 1px 2px rgba(255,216,130,.25); white-space:nowrap; }
+.sc-message { margin-top:4px; color:#f5f1fa; line-height:1.25; overflow-wrap:anywhere; max-height:6.25em; overflow:hidden; transform:translateZ(6px); }
+.sc-progress { position:absolute; height:2px; left:0; right:0; bottom:0; background:var(--tier-color); transform-origin:left; animation:timer-shrink var(--sc-duration) linear both; box-shadow:0 0 6px var(--tier-color); }
+.superchat-card.is-expired { animation:sc-expire 340ms ease-in forwards; }
+.sparkles { position:absolute; z-index:4; left:50%; top:50%; width:0; height:0; font-size:9px; font-style:normal; color:#fff2ad; text-shadow:0 0 6px #d9a8ff; white-space:nowrap; animation:spark-burst 1.2s ease-out both; }
+.event-banner { display:flex; justify-content:center; align-items:center; gap:.6em; text-align:center; color:#f5d784; background:linear-gradient(90deg,transparent,#201b2a 20%,#30283b 50%,#201b2a 80%,transparent); text-shadow:0 1px 3px #000; }
+.msg-sticker img { display:block; max-width:70%; max-height:100px; margin:6px auto; padding:8px; border-radius:8px; background:radial-gradient(ellipse,rgba(167,108,255,.35),rgba(17,16,24,.9)); box-shadow:0 0 14px rgba(167,108,255,.3); }
+@keyframes badge-pop { 0%{opacity:0;transform:scale(.6)} 70%{opacity:1;transform:scale(1.08)} 100%{transform:scale(1)} }
+@keyframes badge-glint { 0%{transform:translateX(-150%)} 100%{transform:translateX(150%)} }
+@keyframes msg-in { from{opacity:0;transform:translateY(14px) rotateX(-18deg)} to{opacity:1;transform:translateY(0) rotateX(0)} }
+@keyframes sc-entry { 0%{opacity:0;transform:translateY(30px) rotateX(-35deg) scale(.9)} 75%{opacity:1;transform:translateY(-2px) rotateX(2deg) scale(1.015)} 100%{transform:translateY(0) rotateX(0) scale(1)} }
+@keyframes gem-turn { from{transform:rotateY(-25deg)} to{transform:rotateY(0)} }
+@keyframes ring-expand { 0%{opacity:.8;transform:scale(.45)} 100%{opacity:0;transform:scale(1.65)} }
+@keyframes metal-shine { 0%{opacity:0;transform:translateX(-110%)} 20%{opacity:1} 100%{opacity:0;transform:translateX(110%)} }
+@keyframes sc-glow { 0%,100%{opacity:.16} 50%{opacity:.42} }
+@keyframes timer-shrink { to{transform:scaleX(0)} }
+@keyframes sc-expire { to{opacity:0;transform:rotateX(8deg) scale(.96)} }
+@keyframes spark-burst { 0%{opacity:1;transform:translate(-50%,-50%) scale(.15)} 100%{opacity:0;transform:translate(-50%,-80%) scale(2.2)} }
+@media (prefers-reduced-motion: reduce) {
+ .msg,.superchat-card,.badge,.sc-gem,.sc-medallion::after,.sc-progress,.sparkles,.badge-mod::after { animation:none!important; will-change:auto; }
+ .msg,.superchat-card { opacity:1; transform:none!important; }
+ .sparkles,.badge-mod::after { display:none!important; }
 }
 .mention {
   font-weight: 700;
@@ -158,14 +215,8 @@ body:has(.overlay-root) {
 }
 
 @keyframes msg-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity:0; transform:translateY(14px) rotateX(-18deg); }
+  to { opacity:1; transform:translateY(0) rotateX(0); }
 }
 
 /* ---------- Layer 3: frame image on top ---------- */

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { adminDb } from "@/lib/firebase-admin";
+import { adminDb, firebaseConfigured } from "@/lib/firebase-admin";
 
 const CACHE_MS = 30_000;
 let cache: { value: Record<string, unknown>; at: number } | null = null;
@@ -19,6 +19,9 @@ export async function GET(req: Request) {
   const now = Date.now();
   if (cache && now - cache.at < CACHE_MS) {
     return NextResponse.json(cache.value);
+  }
+  if (!firebaseConfigured()) {
+    return NextResponse.json({ theme: "default", scale: 1, maxMessages: null });
   }
   try {
     const snap = await adminDb().doc("settings/overlay").get();

@@ -1,23 +1,17 @@
 /* ============================================================
-   Chat Overlay — frame layout (Step 1)
+   Chat Overlay — frame layout
+   Frame opening metrics are measured from the PNG by
+   scripts/measure-frame.mjs -> src/styles/theme.css
    All sizes use cqw units relative to .frame-wrap
    (container-type: inline-size), so everything scales with
-   the OBS browser source size. Recommended source: 800x1200.
+   the OBS browser source size. Fit for ~530x840.
    ============================================================ */
 
 :root {
   --font-family: "Segoe UI", "Inter", "Roboto", Arial, sans-serif;
 
-  /* Frame image measurements (1024x1536), converted to cqw/% of wrap */
-  --frame-backdrop-left: 12cqw;
-  --frame-backdrop-top: 10.6cqw;
-  --frame-backdrop-width: 75.9cqw;
-  --frame-backdrop-height: 79.6cqw;
-
-  --frame-window-left: 15.6cqw;
-  --frame-window-top: 19.2cqw;
-  --frame-window-width: 68.8cqw;
-  --frame-window-height: 66.4cqw;
+  /* How far the dark layer bleeds under the frame edge (~4px at 800w) */
+  --frame-bleed: 0.5cqw;
 
   /* Message rows */
   --msg-bg: rgba(20, 17, 27, 0.8);
@@ -42,6 +36,9 @@
   --user-8: #ff7ec8;
   --user-owner: #f2c14e;
 
+  /* Single dark layer behind the whole opening */
+  --opening-bg: #0d0e14;
+
   --frame-fallback-bg: linear-gradient(180deg, #181228, #0c0a14);
   --frame-fallback-border: #d4af37;
 }
@@ -63,44 +60,60 @@ body:has(.overlay-root) {
   color: var(--msg-text-color);
 }
 
-/* ---------- Frame wrapper: 2:3, as large as fits ---------- */
+/* ---------- Frame wrapper: PNG aspect ratio, fit to viewport ---------- */
 
 .frame-wrap {
   position: relative;
-  width: min(100vw, 66.667vh);
-  aspect-ratio: 2 / 3;
+  /* fits 100vw x 100vh*ar; ?scale / settings scale multiplies it */
+  width: calc(min(100vw, 100vh * var(--frame-ar)) * var(--overlay-scale, 1));
+  aspect-ratio: var(--frame-ar);
   container-type: inline-size;
   transform-origin: center;
 }
 
-/* ---------- Layer 1: dark backdrop ---------- */
+/* ---------- Layer 1: single dark layer filling the whole opening ---------- */
+/* Positioned at --frame-inner-* with a small bleed under the frame. */
 
-.backdrop {
+.chat-backdrop {
   position: absolute;
-  left: var(--frame-backdrop-left);
-  top: var(--frame-backdrop-top);
-  width: var(--frame-backdrop-width);
-  height: var(--frame-backdrop-height);
-  background: rgba(10, 8, 16, 0.78);
-  box-shadow: inset 0 0 6cqw rgba(0, 0, 0, 0.35);
-  border-radius: 1cqw;
+  left: calc(var(--frame-inner-left) * 1cqw - var(--frame-bleed));
+  top: calc(
+    (var(--frame-inner-top) / var(--frame-ar)) * 1cqw - var(--frame-bleed)
+  );
+  width: calc(
+    (100 - var(--frame-inner-left) - var(--frame-inner-right)) * 1cqw +
+      2 * var(--frame-bleed)
+  );
+  height: calc(
+    ((100 - var(--frame-inner-top) - var(--frame-inner-bottom)) /
+      var(--frame-ar)) *
+      1cqw +
+      2 * var(--frame-bleed)
+  );
+  background: var(--opening-bg);
 }
 
-/* ---------- Layer 2: chat window (safe message area) ---------- */
+/* ---------- Layer 2: chat window (SAFE box inside the opening) ---------- */
 
 .chat-window {
   position: absolute;
-  left: var(--frame-window-left);
-  top: var(--frame-window-top);
-  width: var(--frame-window-width);
-  height: var(--frame-window-height);
+  left: calc(var(--frame-safe-left) * 1cqw);
+  top: calc((var(--frame-safe-top) / var(--frame-ar)) * 1cqw);
+  width: calc(
+    (100 - var(--frame-safe-left) - var(--frame-safe-right)) * 1cqw
+  );
+  height: calc(
+    ((100 - var(--frame-safe-top) - var(--frame-safe-bottom)) /
+      var(--frame-ar)) *
+      1cqw
+  );
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   overflow: hidden;
-  /* soft fade over the top 6% of the container */
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, black 6%);
-  mask-image: linear-gradient(to bottom, transparent 0, black 6%);
+  /* soft fade over the top of the list */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, black 8%);
+  mask-image: linear-gradient(to bottom, transparent 0, black 8%);
 }
 
 .chat-messages {
@@ -109,7 +122,7 @@ body:has(.overlay-root) {
   justify-content: flex-end;
 }
 
-/* ---------- Message rows (interim styling; final style in step 2) ---------- */
+/* ---------- Message rows ---------- */
 
 .msg {
   width: 100%;
@@ -170,7 +183,7 @@ body:has(.overlay-root) {
   z-index: 3;
 }
 
-/* CSS fallback when /imgs/chat.png is missing: simple ornate panel */
+/* CSS fallback when the frame PNG is missing */
 .frame-fallback {
   z-index: 3;
   background: var(--frame-fallback-bg);

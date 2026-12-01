@@ -3,13 +3,14 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import "./overlay.css";
+import "@/styles/theme.css";
 import type { ChatEvent, ChatMessage } from "@/lib/types";
 import { userColorVar } from "@/lib/userColor";
 
 const DEFAULT_MAX = 50;
 const MAX_SEEN_IDS = 2000;
 
-const FRAME_SRC = "/imgs/chat.png";
+const FRAME_SRC = "/assets/overlay/chat-frame.png";
 
 let warnedMissingFrame = false;
 
@@ -72,8 +73,13 @@ function OverlayChat() {
     1,
     500,
   );
-  const scale =
-    config?.scale && config.scale > 0 && config.scale <= 3 ? config.scale : 1;
+  const scaleParam = params.get("scale");
+  const scaleParamNum = scaleParam ? Number.parseFloat(scaleParam) : NaN;
+  const scale = Number.isFinite(scaleParamNum)
+    ? Math.min(3, Math.max(0.25, scaleParamNum))
+    : config?.scale && config.scale > 0 && config.scale <= 3
+      ? config.scale
+      : 1;
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [status, setStatus] = useState<"connecting" | "connected" | "reconnecting">(
@@ -119,8 +125,11 @@ function OverlayChat() {
 
   return (
     <div className="overlay-root">
-      <div className="frame-wrap" style={{ transform: `scale(${scale})` }}>
-        <div className="backdrop" />
+      <div
+        className="frame-wrap"
+        style={{ "--overlay-scale": scale } as React.CSSProperties}
+      >
+        <div className="chat-backdrop" />
         <div className="chat-window">
           <div className="chat-messages">
             {messages.map((m) => (
